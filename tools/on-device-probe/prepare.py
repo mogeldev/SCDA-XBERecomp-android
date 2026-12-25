@@ -1,6 +1,5 @@
 """Stage private compiler-probe inputs. No game sources are put into the APK."""
 import argparse
-import concurrent.futures
 import hashlib
 import io
 import json
@@ -8,12 +7,12 @@ from pathlib import Path
 import shutil
 import struct
 import tarfile
-import urllib.request
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 WORK = ROOT / 'out/on-device-probe'
-BASE = 'https://packages.termux.dev/apt/termux-main/'
+# Termux deletes old versions, so the pinned packages are committed here.
+DEBS = HERE / 'debs'
 
 
 def unpack_deb(data):
@@ -32,12 +31,9 @@ def unpack_deb(data):
 
 
 def fetch(package):
-    archive = WORK / Path(package['path']).name
-    if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != package['sha256']:
-        data = urllib.request.urlopen(BASE + package['path'], timeout=120).read()
-        if hashlib.sha256(data).hexdigest() != package['sha256']:
-            raise ValueError(f'Checksum mismatch: {archive.name}')
-        archive.write_bytes(data)
+    archive = DEBS / Path(package['path']).name
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != package['sha256']:
+        raise ValueError(f'Checksum mismatch: {archive.name}')
     return archive
 
 
@@ -111,8 +107,7 @@ def main(abi='x86_64', stage_private=True):
     WORK.mkdir(parents=True, exist_ok=True)
     manifest = 'packages.json' if abi == 'x86_64' else 'packages-arm64-v8a.json'
     packages = json.loads((HERE / manifest).read_text())
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        archives = list(pool.map(fetch, packages))
+    archives = [fetch(package) for package in packages]
     dest = WORK / 'jniLibs' / abi
     if dest.exists():
         shutil.rmtree(dest)

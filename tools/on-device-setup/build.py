@@ -92,7 +92,7 @@ def stage(sdk, work, host_apk=None, abis=tuple(ABIS)):
     # Same package versions per ABI; ARM64 copyright files cover both.
     packages = json.loads((PROBE / 'packages-arm64-v8a.json').read_text())
     for package in packages:
-        with prepare.unpack_deb((prepare.WORK / Path(package['path']).name).read_bytes()) as archive:
+        with prepare.unpack_deb(prepare.fetch(package).read_bytes()) as archive:
             for member in archive:
                 if member.isfile() and 'share/doc/' in member.name and any(
                         word in Path(member.name).name.lower() for word in ('copyright', 'license', 'copying')):

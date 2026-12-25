@@ -13,9 +13,9 @@
   },
   {
     "name": "libffi",
-    "version": "3.8.0",
-    "path": "pool/main/libf/libffi/libffi_3.8.0_aarch64.deb",
-    "sha256": "4f255badf74cd31f6a2801c17fa1444199c84c834b517b7c843e2fe9ebe91d77"
+    "version": "3.8.3",
+    "path": "pool/main/libf/libffi/libffi_3.8.3_aarch64.deb",
+    "sha256": "b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b"
   },
   {
     "name": "libiconv",

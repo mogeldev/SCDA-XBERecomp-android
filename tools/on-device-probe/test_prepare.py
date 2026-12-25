@@ -57,6 +57,7 @@ class PrepareTest(unittest.TestCase):
                 for package in packages:
                     self.assertTrue(package['path'].endswith('_' + arch + '.deb'))
                     self.assertEqual(len(bytes.fromhex(package['sha256'])), 32)
+                    prepare.fetch(package)  # committed copy exists and matches the pin
 
     def test_reject_unsupported_abi_before_staging(self):
         with self.assertRaisesRegex(ValueError, 'Unsupported ABI'):
