@@ -6,10 +6,10 @@ To change a version: put the new `.deb` here, delete the old one, update both ma
 
 ## Licences
 
-Each package carries or refers to its licence under `share/doc/`; the build copies those texts into the APK. See also [TOOLCHAIN-NOTICES.md](../../../android/TOOLCHAIN-NOTICES.md).
+The build puts the licence texts into the APK, from the packages' `share/doc/` and from `android/licenses/`. See also [TOOLCHAIN-NOTICES.md](../../../android/TOOLCHAIN-NOTICES.md).
 
 - clang, lld, libllvm, libc++: Apache-2.0 with LLVM exceptions
 - libffi, libxml2: MIT
 - zlib: Zlib
-- zstd: BSD-3-Clause (dual-licensed with GPL-2.0)
+- zstd: BSD-3-Clause or GPL-2.0 (upstream dual licence)
 - libiconv: LGPL-2.1 and GPL-3.0. Corresponding source: `libiconv-1.19.1.tar.gz`, unmodified from GNU. Termux build recipe: `libiconv-build.sh`.
