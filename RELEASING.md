@@ -80,5 +80,6 @@ Complete the following on the actual signed release candidate; features are froz
 | 0.4.0-testing.2 | 16 | Menu music fix (issue #4). GitHub release removed; tag `v0.4.0-testing.2` stays |
 | 1.0.0-rc.1 | 17 | First release candidate |
 | 1.0.0 | 17 | Stable: the 1.0.0-rc.1 APK promoted unchanged, tag `v1.0.0` on the RC commit `8c2324b`, debug certificate `1be501578a55867ac0b1fc488d516d33c07d14cfab2b43a69b8ace81e9cb8233`. Approved by the maintainer 2026-11-16 |
+| 1.1.0 | 18 | Touch button layout editor; first release signed with the new release key, so it cannot install over 1.0.0. Published directly, without a testing or RC stage. Approved by the maintainer 2026-12-25 |
 
 GitHub keeps only 1.0.0 and 1.0.0-rc.1 as releases. The earlier versions' tags remain; their GitHub releases were removed.
