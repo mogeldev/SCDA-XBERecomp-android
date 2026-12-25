@@ -189,6 +189,7 @@ constexpr Entry kEntries[] = {
     {"NONE", {u"Aucun", u"Keine", u"Nessuno", u"Ninguno"}},
     {"TOUCHPAD", {u"Pavé tactile", u"Touchpad", u"Touchpad", u"Panel táctil"}},
     {"TOUCH CONTROLS", {u"Commandes tactiles", u"Touch-Steuerung", u"Controlli touch", u"Controles táctiles"}},
+    {"EDIT TOUCH LAYOUT", {u"Modifier la disposition tactile", u"Touch-Layout bearbeiten", u"Modifica disposizione touch", u"Editar disposición táctil"}},
     {"TOUCH CONTROLS OPACITY", {u"Opacité des commandes tactiles", u"Deckkraft der Touch-Steuerung", u"Opacità controlli touch", u"Opacidad de los controles táctiles"}},
     {"MISC", {u"Divers", u"Sonstige", u"Varie", u"Varios"}},
     {"RIGHT PADDLE 1", {u"Palette droite 1", u"Paddle rechts 1", u"Paletta destra 1", u"Palanca derecha 1"}},

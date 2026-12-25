@@ -341,7 +341,7 @@ enum RowId {
     kSensitivityVertical, kPadDeadZone, kPadHorizontal, kPadVertical, kPadAimHorizontal, kPadAimVertical,
     kVibration, kGyroAiming, kGyroSource, kGyroSensitivity, kGyroAxis, kGyroInvertX, kGyroInvertY, kGyroButton, kGyroButtonMode, kGyroRecenter, kGyroCalibrate,
     kTextureReplacement, kTextureDumping, kDumpFormat, kScaledPresentation, kNativeEffectSize, kFastGlow, kVulkanDriver,
-    kTouchControls, kTouchOpacity, kPostAa, kGpuSync
+    kTouchControls, kTouchOpacity, kPostAa, kGpuSync, kTouchLayout
 };
 
 using rows::Kind;
@@ -365,7 +365,7 @@ bool DesktopHides(int id) {
     return false;
 #else
     return id == kVulkanDriver || id == kScaledPresentation || id == kNativeEffectSize || id == kFastGlow || id == kTouchControls ||
-           id == kTouchOpacity || id == kPostAa || id == kGpuSync;
+           id == kTouchOpacity || id == kPostAa || id == kGpuSync || id == kTouchLayout;
 #endif
 }
 
@@ -486,6 +486,7 @@ const std::vector<Row>& PadRows() {
                                 {Kind::Value, kVibration, "VIBRATION STRENGTH"},
                                 {Kind::Value, kTouchControls, "TOUCH CONTROLS"},
                                 {Kind::Value, kTouchOpacity, "TOUCH CONTROLS OPACITY"},
+                                {Kind::Value, kTouchLayout, "EDIT TOUCH LAYOUT"},
                                 {Kind::Heading, -1, "GYRO"},
                                 {Kind::Value, kGyroAiming, "GYRO AIMING"},
 #ifdef __ANDROID__
@@ -866,6 +867,11 @@ void StepGeneralRow(int id, int step, Settings& s, char (&text)[64]) {
             if (step) s.touch_opacity = uint32_t(StepRange(int(s.touch_opacity), 10, 100, 10, step));
             if (s.touch_opacity == 50) std::snprintf(text, sizeof(text), "50%% (DEFAULT)");
             else std::snprintf(text, sizeof(text), "%u%%", s.touch_opacity);
+            break;
+        case kTouchLayout:
+            // as with CALIBRATE GYRO, a step shown on a copy of the settings starts nothing
+            if (step && &s == &Get()) input::RequestTouchEdit();
+            std::snprintf(text, sizeof(text), "START");
             break;
         case kPadDeadZone: {
             float game = input::GameDeadZone();
@@ -1600,6 +1606,11 @@ std::u16string Help(const Row& row) {
           u"Wie deutlich die Tasten auf dem Touchscreen sichtbar sind.",
           u"Quanto sono visibili i pulsanti sullo schermo tattile.",
           u"Visibilidad de los botones en la pantalla táctil."}},
+        {kTouchLayout, "Drag the buttons on the touch screen to where you want them.",
+         {u"Faites glisser les boutons de l'écran tactile où vous voulez.",
+          u"Die Tasten auf dem Touchscreen an die gewünschte Stelle ziehen.",
+          u"Trascina i pulsanti sullo schermo tattile dove preferisci.",
+          u"Arrastra los botones de la pantalla táctil a donde quieras."}},
         {kGyroAiming, "Aim by moving the controller or the device.",
          {u"Visez en bougeant la manette ou l'appareil.",
           u"Zielen durch Bewegen des Controllers oder des Geräts.",

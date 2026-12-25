@@ -2,6 +2,7 @@ package io.github.mogeldev.scda;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -15,10 +16,12 @@ import android.view.ViewGroup;
 // On-screen controller over the game, laid out as Microsoft's touch adaptation arcs: left stick, d-pad, LT/LB on the
 // left, right stick, A/B/X/Y, RT/RB on the right, Back/Start at the top. It is player 1's controller while shown
 // (src/core/input.cpp, SetTouch); the native side says when to show it (AUTOMATIC: no controller plugged in).
+// The menu's EDIT TOUCH LAYOUT row opens the editor: controls are dragged to where the player wants them.
 // src/android/host.cpp registers the natives and calls attach.
 public final class TouchControls extends View {
     static native void nativeSet(int buttons, int left, int right, int lx, int ly, int rx, int ry);
     static native int nativeOpacity();
+    static native boolean nativeTakeEdit();  // true once after the menu asked for the editor
 
     // XInput's masks; the triggers in bits XInput leaves free, sent as analog values
     private static final int UP = 0x1, DOWN = 0x2, LEFT = 0x4, RIGHT = 0x8, START = 0x10, BACK = 0x20;
@@ -29,7 +32,7 @@ public final class TouchControls extends View {
     private static final class Control {
         final int kind, mask, color;
         final String label;
-        final float fx, fy, fr;  // centre as a fraction of the width/height, radius as a fraction of the height
+        final float fx, fy, fr;  // default centre as a fraction of the width/height, radius as a fraction of the height
         float x, y, r;
 
         Control(int kind, int mask, String label, int color, float fx, float fy, float fr) {
@@ -41,6 +44,9 @@ public final class TouchControls extends View {
             this.fy = fy;
             this.fr = fr;
         }
+
+        // names the saved position: unique, and stays when the list is reordered
+        String key() { return kind + label; }
     }
 
     private static final int WHITE = Color.WHITE;
@@ -86,9 +92,14 @@ public final class TouchControls extends View {
     private final RectF rect = new RectF();
     private int sentButtons, sentLx, sentLy, sentRx, sentRy, held;
     private final Runnable poll = this::poll;
+    // the editor: a Touch's x, y are then the finger's offset from its control's centre
+    private boolean editing;
+    private final RectF done = new RectF(), reset = new RectF();
+    private final SharedPreferences saved;  // moved controls' centres, as fractions like fx, fy
 
     private TouchControls(Context context) {
         super(context);
+        saved = context.getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(3 * getResources().getDisplayMetrics().density);
         fill.setStyle(Paint.Style.FILL);
@@ -109,7 +120,10 @@ public final class TouchControls extends View {
     // shown or hidden as the settings and the plugged-in controllers say, checked four times a second
     private void poll() {
         int opacity = nativeOpacity();
-        if (opacity <= 0 && getVisibility() == VISIBLE) {
+        if (nativeTakeEdit()) startEditing();
+        if (editing) {
+            // shown in full while edited, whatever the settings and controllers say
+        } else if (opacity <= 0 && getVisibility() == VISIBLE) {
             setVisibility(GONE);
             touches.clear();
             lingering = 0;
@@ -124,11 +138,90 @@ public final class TouchControls extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        place(w, h);
+        done.set(w * 0.5f - h * 0.12f, h * 0.38f, w * 0.5f + h * 0.12f, h * 0.48f);
+        reset.set(done.left, h * 0.52f, done.right, h * 0.62f);
+    }
+
+    private void place(int w, int h) {
         for (Control c : controls) {
-            c.x = c.fx * w;
-            c.y = c.fy * h;
             c.r = c.fr * h;
+            c.x = saved.getFloat(c.key() + ".x", c.fx) * w;
+            c.y = saved.getFloat(c.key() + ".y", c.fy) * h;
         }
+    }
+
+    private void startEditing() {
+        removeCallbacks(release);
+        lingering = 0;
+        touches.clear();
+        send();  // nothing stays held in the game
+        editing = true;
+        setAlpha(1f);
+        setVisibility(VISIBLE);
+        invalidate();
+    }
+
+    private void save(Control c) {
+        saved.edit()
+            .putFloat(c.key() + ".x", c.x / getWidth())
+            .putFloat(c.key() + ".y", c.y / getHeight())
+            .apply();
+    }
+
+    private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
+
+    private void edit(MotionEvent e) {
+        int index = e.getActionIndex();
+        int id = e.getPointerId(index);
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                float x = e.getX(index), y = e.getY(index);
+                if (done.contains(x, y)) {
+                    for (int i = 0; i < touches.size(); i++) save(touches.valueAt(i).control);
+                    touches.clear();
+                    editing = false;
+                    poll();  // back to the settings' visibility and opacity
+                } else if (reset.contains(x, y)) {
+                    touches.clear();
+                    saved.edit().clear().apply();
+                    place(getWidth(), getHeight());
+                } else {
+                    Control c = hit(x, y);
+                    if (c == null) break;
+                    Touch t = new Touch();
+                    t.control = c;
+                    t.x = x - c.x;
+                    t.y = y - c.y;
+                    touches.put(id, t);
+                }
+                break;
+            }
+            case MotionEvent.ACTION_MOVE:
+                for (int i = 0; i < e.getPointerCount(); i++) {
+                    Touch t = touches.get(e.getPointerId(i));
+                    if (t == null) continue;
+                    Control c = t.control;
+                    c.x = clamp(e.getX(i) - t.x, c.r, getWidth() - c.r);
+                    c.y = clamp(e.getY(i) - t.y, c.r, getHeight() - c.r);
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP: {
+                Touch t = touches.get(id);
+                if (t != null) save(t.control);
+                touches.remove(id);
+                break;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                for (int i = 0; i < touches.size(); i++) save(touches.valueAt(i).control);
+                touches.clear();
+                break;
+            default:
+                break;
+        }
+        invalidate();
     }
 
     private Control hit(float x, float y) {
@@ -165,6 +258,10 @@ public final class TouchControls extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (editing) {
+            edit(e);
+            return true;
+        }
         int index = e.getActionIndex();
         int id = e.getPointerId(index);
         switch (e.getActionMasked()) {
@@ -253,10 +350,11 @@ public final class TouchControls extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (editing) canvas.drawColor(0x99000000);
         for (Control c : controls) {
             boolean pressed = false;
             float knobX = c.x, knobY = c.y;
-            for (int i = 0; i < touches.size(); i++) {
+            for (int i = 0; !editing && i < touches.size(); i++) {
                 Touch t = touches.valueAt(i);
                 if (t.control != c) continue;
                 pressed = true;
@@ -284,11 +382,26 @@ public final class TouchControls extends View {
                 canvas.drawCircle(knobX, knobY, c.r * 0.45f, fill);
             }
         }
+        if (editing) {
+            drawEditorButton(canvas, done, "DONE");
+            drawEditorButton(canvas, reset, "RESET");
+        }
+    }
+
+    private void drawEditorButton(Canvas canvas, RectF r, String label) {
+        float corner = r.height() * 0.3f;
+        fill.setColor(0xCC000000);
+        line.setColor(WHITE);
+        text.setColor(WHITE);
+        text.setTextSize(r.height() * 0.45f);
+        canvas.drawRoundRect(r, corner, corner, fill);
+        canvas.drawRoundRect(r, corner, corner, line);
+        canvas.drawText(label, r.centerX(), r.centerY() - (text.ascent() + text.descent()) / 2, text);
     }
 
     private void drawDpad(Canvas canvas, Control c) {
         int pressed = 0;
-        for (int i = 0; i < touches.size(); i++) {
+        for (int i = 0; !editing && i < touches.size(); i++) {
             Touch t = touches.valueAt(i);
             if (t.control == c) pressed |= dpad(c, t.x, t.y);
         }

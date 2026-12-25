@@ -44,6 +44,7 @@ void JNICALL TouchSet(JNIEnv*, jclass, jint buttons, jint left, jint right, jint
 }
 
 jint JNICALL TouchOpacity(JNIEnv*, jclass) { return input::TouchOpacity(); }
+jboolean JNICALL TouchTakeEdit(JNIEnv*, jclass) { return input::TakeTouchEdit(); }
 
 jboolean JNICALL PhoneWanted(JNIEnv*, jclass) {
     std::lock_guard lock(app::UiLock());
@@ -69,8 +70,9 @@ void AttachTouchControls() {
     const JNINativeMethod natives[] = {
         {const_cast<char*>("nativeSet"), const_cast<char*>("(IIIIIII)V"), reinterpret_cast<void*>(TouchSet)},
         {const_cast<char*>("nativeOpacity"), const_cast<char*>("()I"), reinterpret_cast<void*>(TouchOpacity)},
+        {const_cast<char*>("nativeTakeEdit"), const_cast<char*>("()Z"), reinterpret_cast<void*>(TouchTakeEdit)},
     };
-    if (!env->ExceptionCheck() && touch && env->RegisterNatives(touch, natives, 2) == JNI_OK)
+    if (!env->ExceptionCheck() && touch && env->RegisterNatives(touch, natives, 3) == JNI_OK)
         env->CallStaticVoidMethod(touch, env->GetStaticMethodID(touch, "attach", "(Landroid/app/Activity;)V"),
                                   activity);
     if (env->ExceptionCheck()) {

@@ -28,6 +28,9 @@ void SetBlocked(bool blocked);  // the options panel takes the input
 // to show them now, as their opacity percent, 0 hidden
 void SetTouch(uint32_t buttons, uint8_t left, uint8_t right, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
 int TouchOpacity();
+// the menu asks for the touch layout editor, the touch controls take the request once
+void RequestTouchEdit();
+bool TakeTouchEdit();
 
 // window thread
 void OnRawInput(void* handle);

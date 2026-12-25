@@ -915,6 +915,7 @@ void ApplyDeadZone(XINPUT_GAMEPAD& g, float zone) {
 std::atomic<bool> g_touch_shown{false};
 std::atomic<uint32_t> g_touch_buttons{0};
 std::atomic<uint64_t> g_touch_sticks{0};
+std::atomic<bool> g_touch_edit{false};
 
 // false when the touch controls are not this slot's
 bool AddTouch(int slot, XINPUT_GAMEPAD& g) {
@@ -1122,6 +1123,9 @@ void SetTouch(uint32_t buttons, uint8_t left, uint8_t right, int16_t lx, int16_t
     g_touch_sticks = uint64_t(uint16_t(lx)) | uint64_t(uint16_t(ly)) << 16 | uint64_t(uint16_t(rx)) << 32 |
                      uint64_t(uint16_t(ry)) << 48;
 }
+
+void RequestTouchEdit() { g_touch_edit = true; }
+bool TakeTouchEdit() { return g_touch_edit.exchange(false); }
 
 int TouchOpacity() {
     const app::Settings& s = app::Get();
