@@ -15,11 +15,20 @@ The first release cycle is **0.1.0**, beginning with `0.1.0-testing.1`. Developm
 - Never silently replace published assets. Publish SHA-256 checksums, source commit and signing-certificate fingerprint. A withdrawn build gets a prominent warning; its version is never reused.
 - Increment Android `versionCode` for every new APK build/version. It must not go backwards even though the version name is restarting at 0.1.0. The first testing build uses code 3; codes 1 and 2 were already used during development.
 - Promote RC to stable by copying the exact approved APK and checksums. Do not rebuild or edit its embedded RC version name/code just for promotion. Record both GitHub stable version and embedded Android version in the release notes.
-- **Debug keys only for Testing, RC and Stable.** Both Gradle debug and release variants explicitly use `signingConfigs.debug`; no separate production signing key is used. A release variant signed with a debug key is not necessarily a debuggable app.
-- Reuse and privately back up the same maintainer debug keystore (`~/.android/debug.keystore`) for published updates. Another machine's automatically generated debug key will differ: Android refuses an in-place update signed by a different certificate. Verify the certificate against the previous APK and publish its SHA-256 fingerprint. Never commit/upload the keystore or expose its private key; the standard debug credentials are not a security boundary. Do not recommend uninstalling an existing game just to bypass a signing mismatch, because that deletes app data.
+- **One release key for Testing, RC and Stable.** Both Gradle variants sign with it when `scdaKeystore` (the keystore's path, key alias `scda`) and `scdaKeystorePassword` are set in `~/.gradle/gradle.properties`. Without them they fall back to the debug key: for development only, never publish such a build.
+- Keep the keystore and its password privately backed up in two places; never commit or upload them to the repository or a release. A lost key means no installed app can be updated again. Before publishing, check the APK with `apksigner verify --print-certs` against the previous release's certificate and publish its SHA-256 fingerprint. Do not recommend uninstalling to bypass a signing mismatch, because that deletes app data; the one exception is the key change below.
 - **Every future release APK must include both `arm64-v8a` and `x86_64` runtime libraries.** Build without `-PdevCode`; never publish private game code/assets. Inspect the packaged ABIs before uploading. Both ABIs also carry the on-device compiler/import tools (from 0.2.0-testing.3; earlier releases compile on ARM64 only). The corresponding-source bundle must cover both pinned toolchain package sets (`tools/on-device-probe/packages-arm64-v8a.json` and `packages.json`). Do not replace older published APKs to add an ABI; publish a new version.
 - **The Windows builder is retired from 0.3.0-testing.1.** Releases attach only the APK, corresponding source and SHA-256 sums; do not build or publish `SCDA-Android-<version>-Windows-Builder.zip` again. Players compile on the device (ARM64 and x86_64). Earlier builder assets stay on their releases, marked retired. Builder ZIPs carry `scda-version.txt`; the app refuses a versioned ZIP whose version differs from the app (from 0.3.0 every versioned builder ZIP), unversioned older ZIPs are still accepted.
 - Creating a tag does not build, install, upload or approve binaries. Publishing and stable promotion are separate, manually approved actions. No automatic publishing on pushes/tags is configured.
+
+## Signing key change after 1.0.0
+
+1.0.0 and earlier were signed with a debug key that is no longer available, so the next release cannot install over them. The release key's certificate SHA-256 is `62502a0a11cc8fcca0b31df2da744979b71ab3819a44022c6ced123722e831e9`; every later APK must show it. Its release notes and the README must say so before the download link, with these steps. Try them on a device before publishing.
+
+> This version cannot install over 1.0.0 or earlier. Uninstalling the old app deletes saves and settings, so back up your saves first. With USB debugging on:
+> `adb pull /sdcard/Android/data/io.github.mogeldev.scda/files/hdd scda-saves`
+> Then uninstall the old app, install this one, import your game again and copy the saves back:
+> `adb push scda-saves/. /sdcard/Android/data/io.github.mogeldev.scda/files/hdd`
 
 ## Gates
 

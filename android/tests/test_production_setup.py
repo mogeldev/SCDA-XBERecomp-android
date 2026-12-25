@@ -59,11 +59,14 @@ class ProductionSetupTest(unittest.TestCase):
         self.assertIn('"lib/$abi/libscda_code.so"', package)
         self.assertIn('Path.Combine(tools, "lib")', (ROOT / 'tools/android-builder/Builder.cs').read_text())
 
-    def test_debug_only_signing_for_both_variants(self):
+    def test_release_key_signs_both_variants(self):
         gradle = (ROOT / 'android/build.gradle').read_text()
-        self.assertIn('debug { signingConfig = signingConfigs.debug }', gradle)
-        self.assertIn('release { signingConfig = signingConfigs.debug }', gradle)
+        self.assertIn('debug { signingConfig = signer }', gradle)
+        self.assertIn('release { signingConfig = signer }', gradle)
+        self.assertIn('releaseKeystore ? signingConfigs.scda : signingConfigs.debug', gradle)
         self.assertEqual(gradle.count('signingConfig ='), 2)
+        # the password comes from the builder's own Gradle properties, never a literal in the repository
+        self.assertIn("storePassword = providers.gradleProperty('scdaKeystorePassword').get()", gradle)
 
     def test_debug_import_hook_not_in_production(self):
         for path in JAVA.glob('*.java'):

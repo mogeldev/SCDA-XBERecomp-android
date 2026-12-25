@@ -11,7 +11,7 @@ out\android-recompiler\compiler\xbe_recomp.exe config\scda_v2.toml
 android\gradlew.bat -p android assembleDebug
 ```
 
-Output: `android/build/outputs/apk/debug/scda-debug.apk`, with **ARM64 + x86_64** runtimes and without embedded game code. Both ABIs are required for future releases; do not restrict a release build with `-Pabi=arm64-v8a`. All release channels and both Gradle build variants use debug signing keys; retain the same debug keystore for compatible updates. See [release policy](../RELEASING.md).
+Output: `android/build/outputs/apk/debug/scda-debug.apk`, with **ARM64 + x86_64** runtimes and without embedded game code. Both ABIs are required for future releases; do not restrict a release build with `-Pabi=arm64-v8a`. Published builds are signed with the project's release key; without it in your Gradle properties the APK is debug-signed, which is fine for development. See [release policy](../RELEASING.md).
 
 Gradle automatically runs `tools/on-device-setup/build.py --production --stage-only` to fetch/verify and stage pinned ARM64 and x86_64 compiler/import tools. The runtime is built from current source, not copied from an old APK. Tools and notices are staged under ignored `out/android-tools/`; no private game inputs are staged. After deliberately staging tools yourself, `-PtoolsStaged` skips preparation.
 

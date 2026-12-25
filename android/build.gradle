@@ -23,10 +23,21 @@ android {
             }
         }
     }
-    // Project policy: debug certificates only, including RC/stable release variants.
+    // The project's release key signs both variants. Its path and password come from ~/.gradle/gradle.properties,
+    // never the repository. A build without them is debug-signed, for development only.
+    def releaseKeystore = providers.gradleProperty('scdaKeystore').orNull
+    if (releaseKeystore) {
+        signingConfigs.create('scda') {
+            storeFile = file(releaseKeystore)
+            storePassword = providers.gradleProperty('scdaKeystorePassword').get()
+            keyAlias = 'scda'
+            keyPassword = storePassword
+        }
+    }
+    def signer = releaseKeystore ? signingConfigs.scda : signingConfigs.debug
     buildTypes {
-        debug { signingConfig = signingConfigs.debug }
-        release { signingConfig = signingConfigs.debug }
+        debug { signingConfig = signer }
+        release { signingConfig = signer }
     }
     sourceSets.main {
         assets.srcDirs = ['src/main/assets', '../out/android-tools/assets']
