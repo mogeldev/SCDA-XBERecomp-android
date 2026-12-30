@@ -1,0 +1,60 @@
+name: Build SCDA Android
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    name: Host tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Java tests
+        run: |
+          src=android/src/main/java/io/github/mogeldev/scda
+          mkdir -p out/import-tests
+          javac -d out/import-tests "$src"/{GameImport,CompileCache,GameSource,UpdateCheck,ErrorLogs}.java \
+            android/tests/*.java tools/on-device-setup/{CompileCacheTest,GameSourceTest}.java
+          for t in GameImportTest CompileCacheTest GameSourceTest UpdateCheckTest ErrorLogsTest; do
+            java -cp out/import-tests "io.github.mogeldev.scda.$t"
+          done
+
+      - name: Python tests
+        run: |
+          for dir in android/tests tools/on-device-probe tools/on-device-setup tools/on-device-gameplay; do
+            python3 -m unittest discover -s "$dir" -p "test_*.py"
+          done
+
+      - name: Vulkan renderer tests
+        run: |
+          cmake -S android/tests/renderer -B out/renderer-tests -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DVULKAN_HEADERS="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include"
+          cmake --build out/renderer-tests --parallel
+          ctest --test-dir out/renderer-tests --output-on-failure
+
+  windows-tests:
+    name: Windows packaging tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Test the game packager
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File android/tests/package-game-test.ps1

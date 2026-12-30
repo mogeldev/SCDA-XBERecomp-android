@@ -1,5 +1,7 @@
 # Splinter Cell: Double Agent — Android
 
+[![Build Status](https://github.com/mogeldev/SCDA-XBERecomp-android/actions/workflows/build.yml/badge.svg)](https://github.com/mogeldev/SCDA-XBERecomp-android/actions/workflows/build.yml)
+
 Unofficial **original Xbox → Android** port using static recompilation, Vulkan and SDL3. **Campaign only.** Controller recommended; touch controls available.
 
 > **Coming from 1.0.0 or earlier?** 1.1.0 is signed with a new key and cannot install over it. Uninstalling deletes saves and settings, so [back up your saves first](https://github.com/mogeldev/SCDA-XBERecomp-android/releases/tag/v1.1.0).
