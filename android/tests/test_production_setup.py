@@ -65,8 +65,9 @@ class ProductionSetupTest(unittest.TestCase):
         self.assertIn('release { signingConfig = signer }', gradle)
         self.assertIn('releaseKeystore ? signingConfigs.scda : signingConfigs.debug', gradle)
         self.assertEqual(gradle.count('signingConfig ='), 2)
-        # the password comes from the builder's own Gradle properties, never a literal in the repository
-        self.assertIn("storePassword = providers.gradleProperty('scdaKeystorePassword').get()", gradle)
+        # the password comes from the builder's own properties file, never a literal in the repository
+        self.assertIn("providers.gradleProperty('scda.keystore')", gradle)
+        self.assertIn('storePassword = key.storePassword', gradle)
 
     def test_debug_import_hook_not_in_production(self):
         for path in JAVA.glob('*.java'):

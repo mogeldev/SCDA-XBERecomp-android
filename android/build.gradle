@@ -23,15 +23,17 @@ android {
             }
         }
     }
-    // The project's release key signs both variants. Its path and password come from ~/.gradle/gradle.properties,
-    // never the repository. A build without them is debug-signed, for development only.
-    def releaseKeystore = providers.gradleProperty('scdaKeystore').orNull
+    // The project's release key signs both variants. The Gradle property scda.keystore (~/.gradle/gradle.properties)
+    // names a properties file outside the repository. A build without it is debug-signed, for development only.
+    def releaseKeystore = providers.gradleProperty('scda.keystore').orNull?.with { file(it) }
     if (releaseKeystore) {
+        def key = new Properties()
+        releaseKeystore.withInputStream { key.load(it) }
         signingConfigs.create('scda') {
-            storeFile = file(releaseKeystore)
-            storePassword = providers.gradleProperty('scdaKeystorePassword').get()
-            keyAlias = 'scda'
-            keyPassword = storePassword
+            storeFile = new File(releaseKeystore.parentFile, key.storeFile)
+            storePassword = key.storePassword
+            keyAlias = key.keyAlias
+            keyPassword = key.keyPassword
         }
     }
     def signer = releaseKeystore ? signingConfigs.scda : signingConfigs.debug
